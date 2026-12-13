@@ -225,6 +225,7 @@ sudo modprobe -r spd5118 && systemctl --user restart openrgb-server
 | `bridge.py` | Arayüzü sunan ve OpenRGB'ye bağlanan köprü |
 | `install.sh` / `uninstall.sh` | Kullanıcı servisi olarak kurma ve kaldırma |
 | `systemd/` | `openrgb-server` ve `kasa-rgb` kullanıcı servisleri |
+| `LICENSE` | MIT lisansı |
 | `rgb-map.json` | Donanım eşlemeniz; kurulumda oluşur, depoya eklenmez |
 
 ## Bilinen sınırlar
@@ -232,3 +233,7 @@ sudo modprobe -r spd5118 && systemctl --user restart openrgb-server
 - Profilleriniz tarayıcınızda saklanır (localStorage). Başka bir tarayıcıda ya da farklı bir adreste açtığınızda görünmez.
 - "RAM" ve "Ekran kartı" gibi bir bölgeyi donanımınız desteklemiyorsa o bölge yalnızca önizlemede değişir.
 - Yalnızca Linux'ta denendi. Köprü Windows ve macOS'ta da çalışabilir, ancak kurulum betikleri ve servisler Linux içindir.
+
+## Lisans
+
+[MIT](LICENSE)
