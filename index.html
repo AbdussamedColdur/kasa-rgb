@@ -38,6 +38,9 @@ svg#pc{width:100%;flex:1;max-height:78vh;min-height:320px;display:block}
 .note{font-size:13px;color:#a39eac}
 
 .panel{padding:clamp(18px,3vw,36px);display:flex;flex-direction:column;gap:26px}
+.warn{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;background:light-dark(#fff1cc,#3a2f12);color:light-dark(#3d2e00,#ffe8a8);border-radius:12px;padding:14px 16px}
+.warn p{margin:0;flex:1 1 16em;font-size:15px}
+.warn button{border-color:currentColor}
 .top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
 .sw{display:flex;align-items:center;gap:10px;font-size:15px;cursor:pointer;min-height:44px}
 .sw input{appearance:none;width:46px;height:28px;border-radius:99px;background:var(--line);position:relative;margin:0;cursor:pointer;transition:background .15s}
@@ -144,6 +147,10 @@ input[type=range]:disabled{opacity:.35;cursor:default}
 </section>
 
 <section class="panel" aria-label="Aydınlatma ayarları">
+  <div class="warn" id="warn" role="status" hidden>
+    <p id="warnT"></p>
+    <button class="ghost" id="warnGo" type="button">Eşlemeye git</button>
+  </div>
   <div class="top">
     <label class="sw"><input type="checkbox" id="sync"> Tüm bölgeleri birlikte ayarla</label>
     <button class="ghost" id="undo" disabled>Geri al</button>
@@ -207,7 +214,7 @@ let st=null;
 try{st=JSON.parse(localStorage.getItem(KEY))}catch(e){}
 if(!st||!st.z||ZONES.some(x=>!st.z[x.id]))st={z:clone(BUILTIN[0].z),sel:'front',sync:false,custom:[]};
 st.custom=st.custom||[];
-let bridge=false,pushT=0;
+let bridge=false,pushT=0,live=null;
 const post=(u,b)=>fetch(u,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)}).then(r=>r.json());
 const push=()=>{if(!bridge)return;clearTimeout(pushT);pushT=setTimeout(()=>post('api/state',{z:st.z}).catch(()=>{}),40)};
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}push()};
@@ -289,7 +296,7 @@ function ui(){
  zl.querySelectorAll('button').forEach(b=>{const zc=st.z[b.dataset.id];
   b.setAttribute('aria-pressed',st.sync||b.dataset.id===st.sel);
   b.querySelector('.dot').style.background=chip(zc);
-  b.querySelector('small').textContent=zc.fx==='off'?'Kapalı':`${fxName(zc.fx)}, %${zc.br}`});
+  b.querySelector('small').textContent=live&&!live.has(b.dataset.id)?'Eşlenmedi, yalnızca önizleme':zc.fx==='off'?'Kapalı':`${fxName(zc.fx)}, %${zc.br}`});
  fxl.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.fx===c.fx));
  swl.querySelectorAll('button').forEach(b=>{const[h,s]=SW[b.dataset.i];b.setAttribute('aria-pressed',!NOCOL.includes(c.fx)&&(s===0?c.s===0:(h===c.h&&s===c.s)))});
  const nc=NOCOL.includes(c.fx);
@@ -429,15 +436,24 @@ $('#hwlist').addEventListener('change',async e=>{
  if(e.target.tagName!=='SELECT')return;
  const map={};$('#hwlist').querySelectorAll('select').forEach(x=>{if(x.value)map[x.dataset.key]=x.value});
  try{await post('api/map',{map});hwSig='';toast('Eşleme kaydedildi');poll()}catch(err){toast('Eşleme kaydedilemedi: köprü yanıt vermiyor')}});
+$('#warnGo').addEventListener('click',()=>{$('#hw').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});const f=$('#hwlist input, #hwlist select');if(f)f.focus({preventScroll:true})});
 $('#reconn').addEventListener('click',async()=>{
  $('#reconn').disabled=true;
  try{const s=await post('api/reconnect',{});show(s);toast(s.connected?'Cihazlar tarandı':'OpenRGB bulunamadı')}catch(err){toast('Köprü yanıt vermiyor')}
  $('#reconn').disabled=false});
 function show(s){
  const i=$('#devI'),t=$('#devT');
- if(s.backend==='mock'){i.className='ok';t.textContent='Deneme modu, sahte cihazlar'}
- else if(s.connected){const n=s.devices.length;i.className=n?'ok':'';t.textContent=n?`OpenRGB'ye bağlı, ${n} cihaz`:'OpenRGB açık, cihaz bulunamadı'}
+ // Hangi arayüz bölgeleri gerçekten LED'i olan bir çıkışa bağlı?
+ const lv=new Set();
+ for(const d of s.devices||[])for(const zn of d.zones)if(zn.leds>0){const u=(s.map||{})[d.name+'|'+zn.name];if(u)lv.add(u)}
+ const n=(s.devices||[]).length,none=s.connected&&n>0&&lv.size===0;
+ if(s.backend==='mock'){i.className=none?'':'ok';t.textContent=none?'Deneme modu, bölge eşlenmedi':'Deneme modu, sahte cihazlar'}
+ else if(s.connected){i.className=n&&!none?'ok':'';t.textContent=!n?'OpenRGB açık, cihaz bulunamadı':none?"OpenRGB'ye bağlı, ama hiçbir bölge eşlenmedi":`OpenRGB'ye bağlı, ${n} cihaz`}
  else{i.className='bad';t.textContent="OpenRGB'ye bağlanılamadı"}
+ $('#warn').hidden=!none;
+ if(none)$('#warnT').textContent='Işıklar henüz kasaya bağlı değil; değişiklikler yalnızca önizlemede görünüyor. Donanım eşleme bölümünden her ARGB çıkışının LED sayısını girip bir bölgeye atayın.';
+ const key=s.connected?[...lv].sort().join():null;
+ if(key!==(live&&[...live].sort().join())){live=s.connected?lv:null;ui()}
  $('#hw').title=s.error||'';
  renderHw(s);
  if(!s.hasState)push();
