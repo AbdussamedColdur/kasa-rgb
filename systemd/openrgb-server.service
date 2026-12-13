@@ -1,0 +1,10 @@
+[Unit]
+Description=OpenRGB SDK sunucusu (yalnızca bu bilgisayar)
+
+[Service]
+ExecStart=/usr/bin/openrgb --server --server-host 127.0.0.1
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=default.target

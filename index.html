@@ -1,0 +1,454 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kasa RGB kontrolü</title>
+<meta name="claude:search" content="Bilgisayar kasası RGB aydınlatma kontrol paneli. Kullanıcı fanlar, RAM, ekran kartı, işlemci soğutucu ve LED şerit bölgelerini seçip efekt, renk, parlaklık ve hız ayarlıyor; değişiklikler cam yan panelden görülen çizilmiş bir kasada canlı görünüyor. Hazır ve kayıtlı profiller içerir. OpenRGB, iCUE veya Aura Sync benzeri bir aydınlatma yazılımı arayüzü.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=Inter+Tight:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#141317);--ink:light-dark(#141317,#f1f0f3);--mute:light-dark(#5d5a63,#a5a1ad);
+--line:light-dark(#e3e1e6,#2b2930);--chip:light-dark(#f2f1f4,#1e1d22);
+--room:#221f27;--led:#ff2d6f}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Inter Tight",system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:"Chakra Petch","Inter Tight",sans-serif;margin:0;line-height:1.05}
+h1{font-size:clamp(26px,3.2vw,38px);font-weight:700}
+h2{font-size:19px;font-weight:600;margin-bottom:12px}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+
+main{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);min-height:100%}
+.stage{background:var(--room);color:#f1f0f3;position:relative;display:flex;flex-direction:column;padding:clamp(18px,3vw,36px);gap:14px}
+.stage :focus-visible{outline-color:#fff}
+.stage header{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap}
+.stage p{margin:4px 0 0;color:#b9b4c2;font-size:14px}
+.dev{display:flex;align-items:center;gap:8px;font-size:14px;color:#d8d4de;background:#2f2b35;border-radius:99px;padding:6px 12px}
+.dev i{width:8px;height:8px;border-radius:50%;background:#f5b400}
+.dev i.ok{background:#3ddc84}.dev i.bad{background:#ff5a5a}
+svg#pc{width:100%;flex:1;max-height:78vh;min-height:320px;display:block}
+[data-z]{cursor:pointer}
+.sel-ring{fill:none;stroke:#fff;stroke-width:1.5;stroke-dasharray:5 5;opacity:.85}
+.note{font-size:13px;color:#a39eac}
+
+.panel{padding:clamp(18px,3vw,36px);display:flex;flex-direction:column;gap:26px}
+.top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.sw{display:flex;align-items:center;gap:10px;font-size:15px;cursor:pointer;min-height:44px}
+.sw input{appearance:none;width:46px;height:28px;border-radius:99px;background:var(--line);position:relative;margin:0;cursor:pointer;transition:background .15s}
+.sw input::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;box-shadow:0 1px 3px #0004;transition:transform .15s}
+.sw input:checked{background:var(--ink)}
+.sw input:checked::after{transform:translateX(18px)}
+.ghost{background:none;border:1px solid var(--line);border-radius:10px;padding:0 14px;min-height:44px}
+.ghost:disabled{opacity:.4;cursor:default}
+
+.zones{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.zones button{display:flex;align-items:center;gap:10px;text-align:left;background:var(--chip);border:2px solid transparent;border-radius:12px;padding:10px 12px;min-height:56px}
+.zones button[aria-pressed=true]{border-color:var(--ink);background:var(--bg)}
+.zones b{display:block;font-weight:600;font-size:15px}
+.zones small{display:block;color:var(--mute);font-size:13px}
+.dot{width:18px;height:18px;border-radius:50%;flex:none;box-shadow:inset 0 0 0 1px #0002}
+
+.fx{display:flex;flex-wrap:wrap;gap:6px}
+.fx button{background:var(--chip);border:0;border-radius:99px;padding:0 16px;min-height:44px;font-weight:500}
+.fx button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+
+.swatches{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px}
+.swatches button{width:40px;height:40px;border-radius:50%;border:0;box-shadow:inset 0 0 0 1px #0002}
+.swatches button[aria-pressed=true]{box-shadow:0 0 0 3px var(--bg),0 0 0 5px var(--ink)}
+.row{display:grid;grid-template-columns:7.5em minmax(0,1fr) 3.2em;align-items:center;gap:12px;min-height:44px}
+.row label{font-size:15px}
+.row output{text-align:right;font-variant-numeric:tabular-nums;color:var(--mute);font-size:15px}
+input[type=range]{appearance:none;width:100%;height:10px;border-radius:99px;background:var(--line);margin:0;cursor:pointer}
+input[type=range]::-webkit-slider-thumb{appearance:none;width:24px;height:24px;border-radius:50%;background:#fff;border:3px solid var(--ink);box-shadow:0 1px 4px #0004}
+input[type=range]::-moz-range-thumb{width:18px;height:18px;border-radius:50%;background:#fff;border:3px solid var(--ink)}
+input[type=range]:disabled{opacity:.35;cursor:default}
+#hue{background:linear-gradient(90deg,#f00,#ff0,#0f0,#0ff,#00f,#f0f,#f00)}
+#sat{background:linear-gradient(90deg,#fff,var(--led))}
+#hex{width:7.5em;border:1px solid var(--line);background:var(--bg);border-radius:10px;padding:0 10px;min-height:44px;font-size:16px;font-variant-numeric:tabular-nums}
+.hexrow{display:flex;align-items:center;gap:10px;margin-top:6px}
+.hexrow .dot{width:34px;height:34px}
+.hexrow label{font-size:15px;color:var(--mute)}
+
+.profiles{border-top:1px solid var(--line);padding-top:22px}
+.plist{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px}
+.pcard{position:relative}
+.pcard>button{width:100%;background:var(--chip);border:0;border-radius:12px;padding:10px 12px;text-align:left;min-height:64px}
+.pcard b{display:block;font-weight:600;font-size:15px;padding-right:24px}
+.bar{display:flex;height:8px;border-radius:99px;overflow:hidden;margin-top:8px}
+.bar span{flex:1}
+.del{position:absolute;top:2px;right:2px;width:36px;height:36px;border-radius:8px;background:none;border:0;color:var(--mute);font-size:20px;line-height:1}
+.save{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
+.save input{flex:1;min-width:10em;border:1px solid var(--line);background:var(--bg);border-radius:10px;padding:0 12px;min-height:44px;font-size:16px}
+.save button{background:var(--ink);color:var(--bg);border:0;border-radius:10px;padding:0 18px;min-height:44px;font-weight:600}
+.hw{border-top:1px solid var(--line);padding-top:22px}
+.hw p{margin:0 0 14px;color:var(--mute);font-size:15px}
+.hwdev{margin-bottom:14px}
+.hwdev b{display:block;font-weight:600;font-size:15px;margin-bottom:4px}
+.hwrow{display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center;padding-block:6px;border-bottom:1px solid var(--line)}
+.hwrow label{flex:1 1 9em}
+.hwrow select{flex:1 1 10em}
+.hwn{width:5.5em;font-size:16px;color:inherit;background:var(--bg);border:1px solid var(--line);border-radius:10px;min-height:44px;padding:0 8px}
+.hwid{background:var(--chip);border:0;border-radius:10px;min-height:44px;padding:0 14px;font-weight:500}
+.hwid:disabled{opacity:.4;cursor:default}
+.hwrow small{color:var(--mute);font-size:13px;margin-left:6px}
+.hwrow select{font:inherit;font-size:16px;color:inherit;background:var(--bg);border:1px solid var(--line);border-radius:10px;min-height:44px;padding:0 10px}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:10px;font-size:15px;opacity:0;pointer-events:none;transition:opacity .2s}
+.toast.on{opacity:1}
+
+@media(max-width:860px){main{grid-template-columns:minmax(0,1fr)}svg#pc{max-height:62vh}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+<section class="stage" aria-label="Kasa önizlemesi">
+  <header>
+    <div>
+      <h1>Kasa aydınlatması</h1>
+      <p>Bir bölgeye tıklayın, ayarlarını yandan değiştirin.</p>
+    </div>
+    <span class="dev" id="dev"><i id="devI"></i><span id="devT">Önizleme modu, cihaz bağlı değil</span></span>
+  </header>
+  <svg id="pc" viewBox="0 0 520 600" role="img" aria-label="Yan cam panelden görünen bilgisayar kasası">
+    <defs>
+      <linearGradient id="shell" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3a3740"/><stop offset="1" stop-color="#151418"/></linearGradient>
+      <linearGradient id="glass" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffffff" stop-opacity=".10"/><stop offset=".45" stop-color="#ffffff" stop-opacity="0"/></linearGradient>
+      <linearGradient id="gpuG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4a4752"/><stop offset="1" stop-color="#26242b"/></linearGradient>
+      <radialGradient id="amb" cx=".5" cy=".5" r=".5"><stop id="ambStop" offset="0" stop-color="#ff2d6f" stop-opacity=".55"/><stop offset="1" stop-color="#ff2d6f" stop-opacity="0"/></radialGradient>
+      <radialGradient id="ambIn" cx=".5" cy=".5" r=".5"><stop id="ambInStop" offset="0" stop-color="#ff2d6f" stop-opacity=".22"/><stop offset="1" stop-color="#ff2d6f" stop-opacity="0"/></radialGradient>
+    </defs>
+    <ellipse cx="260" cy="588" rx="270" ry="22" fill="url(#amb)"/>
+    <rect x="16" y="16" width="488" height="568" rx="20" fill="url(#shell)"/>
+    <rect x="22" y="22" width="476" height="556" rx="16" fill="none" stroke="#5a5662"/>
+    <rect x="38" y="38" width="444" height="524" rx="10" fill="#0f0e12"/>
+    <ellipse cx="260" cy="300" rx="260" ry="240" fill="url(#ambIn)"/>
+    <rect x="70" y="62" width="290" height="330" rx="6" fill="#1d1c22" stroke="#2c2a32"/>
+    <rect x="160" y="78" width="70" height="26" rx="3" fill="#2a2830"/>
+    <rect x="300" y="250" width="44" height="34" rx="4" fill="#2a2830"/>
+    <rect x="86" y="262" width="200" height="6" rx="2" fill="#2e2c34"/>
+    <rect x="86" y="370" width="200" height="6" rx="2" fill="#2e2c34"/>
+    <g id="zones"></g>
+    <rect x="38" y="452" width="444" height="110" fill="#1b1a20"/>
+    <rect x="38" y="452" width="444" height="2" fill="#34313b"/>
+    <text x="64" y="522" fill="#4a4752" font-family="Chakra Petch,sans-serif" font-size="22" font-weight="700">PSU</text>
+    <g id="zones2"></g>
+    <rect x="38" y="38" width="444" height="524" rx="10" fill="url(#glass)" pointer-events="none"/>
+  </svg>
+  <span class="note" id="rmNote" hidden>Hareket azaltma açık olduğu için efektler önizlemede durağan gösteriliyor.</span>
+</section>
+
+<section class="panel" aria-label="Aydınlatma ayarları">
+  <div class="top">
+    <label class="sw"><input type="checkbox" id="sync"> Tüm bölgeleri birlikte ayarla</label>
+    <button class="ghost" id="undo" disabled>Geri al</button>
+  </div>
+  <div>
+    <h2>Bölge</h2>
+    <div class="zones" id="zlist"></div>
+  </div>
+  <div>
+    <h2>Efekt</h2>
+    <div class="fx" id="fx"></div>
+  </div>
+  <div>
+    <h2>Renk</h2>
+    <div class="swatches" id="sw"></div>
+    <div class="row"><label for="hue">Ton</label><input type="range" id="hue" min="0" max="359"><output id="hueO"></output></div>
+    <div class="row"><label for="sat">Doygunluk</label><input type="range" id="sat" min="0" max="100"><output id="satO"></output></div>
+    <div class="hexrow"><span class="dot" id="hexDot"></span><label for="hex">Hex</label><input id="hex" maxlength="7" spellcheck="false" autocomplete="off"></div>
+  </div>
+  <div>
+    <h2>Işık</h2>
+    <div class="row"><label for="br">Parlaklık</label><input type="range" id="br" min="0" max="100"><output id="brO"></output></div>
+    <div class="row"><label for="sp">Hız</label><input type="range" id="sp" min="1" max="10"><output id="spO"></output></div>
+  </div>
+  <div class="profiles">
+    <h2>Profiller</h2>
+    <div class="plist" id="plist"></div>
+    <form class="save" id="saveF">
+      <input id="pname" placeholder="Yeni profil adı" maxlength="24" aria-label="Yeni profil adı">
+      <button type="submit">Profili kaydet</button>
+    </form>
+  </div>
+  <div class="hw" id="hw" hidden>
+    <h2>Donanım eşleme</h2>
+    <p id="hwMsg">OpenRGB'nin bulduğu her bölgeyi kasadaki yerine bağlayın.</p>
+    <div id="hwlist"></div>
+    <button class="ghost" id="reconn" type="button">Cihazları yeniden tara</button>
+  </div>
+</section>
+</main>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const ZONES=[{id:'front',name:'Ön fanlar'},{id:'rear',name:'Arka fan'},{id:'cpu',name:'İşlemci soğutucu'},{id:'ram',name:'RAM'},{id:'gpu',name:'Ekran kartı'},{id:'strip',name:'LED şerit'}];
+const FX=[['static','Sabit'],['breathe','Nefes'],['wave','Gökkuşağı dalgası'],['cycle','Renk döngüsü'],['comet','Kuyruklu yıldız'],['off','Kapalı']];
+const SW=[[340,90],[0,95],[22,100],[45,100],[140,85],[175,100],[205,100],[235,95],[275,85],[0,0]];
+const z=(h,s,fx='static',br=90,sp=5)=>({h,s,fx,br,sp});
+const all=c=>Object.fromEntries(ZONES.map(x=>[x.id,{...c}]));
+const BUILTIN=[
+ {name:'Oyun',z:{front:z(340,90,'wave',95,6),rear:z(340,90,'wave',95,6),cpu:z(340,90,'cycle',95,4),ram:z(340,90,'wave',95,7),gpu:z(340,90,'comet',100,6),strip:z(340,90,'wave',90,6)}},
+ {name:'Gece',z:all(z(22,100,'breathe',25,2))},
+ {name:'Odak',z:all(z(205,30,'static',60))},
+ {name:'Buz',z:{...all(z(190,70,'static',85)),cpu:z(205,100,'breathe',90,3),gpu:z(175,100,'comet',85,4)}},
+ {name:'Hepsi kapalı',z:all(z(0,0,'off',0))}];
+const clone=o=>JSON.parse(JSON.stringify(o));
+
+const KEY='kasa-rgb-v1';
+let st=null;
+try{st=JSON.parse(localStorage.getItem(KEY))}catch(e){}
+if(!st||!st.z||ZONES.some(x=>!st.z[x.id]))st={z:clone(BUILTIN[0].z),sel:'front',sync:false,custom:[]};
+st.custom=st.custom||[];
+let bridge=false,pushT=0;
+const post=(u,b)=>fetch(u,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)}).then(r=>r.json());
+const push=()=>{if(!bridge)return;clearTimeout(pushT);pushT=setTimeout(()=>post('api/state',{z:st.z}).catch(()=>{}),40)};
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}push()};
+const hist=[];
+const snap=()=>{hist.push(JSON.stringify(st.z));if(hist.length>50)hist.shift();$('#undo').disabled=false};
+
+function hsv(h,s,v){h=((h%360)+360)%360/60;const c=v*s,x=c*(1-Math.abs(h%2-1)),m=v-c;
+ const[r,g,b]=h<1?[c,x,0]:h<2?[x,c,0]:h<3?[0,c,x]:h<4?[0,x,c]:h<5?[x,0,c]:[c,0,x];
+ return[r+m,g+m,b+m].map(n=>Math.round(n*255))}
+const rgb=a=>`rgb(${a[0]},${a[1]},${a[2]})`;
+const hex=a=>'#'+a.map(n=>n.toString(16).padStart(2,'0')).join('');
+function fromHex(t){const m=/^#?([0-9a-f]{6})$/i.exec(t.trim());if(!m)return null;
+ const n=parseInt(m[1],16),r=(n>>16&255)/255,g=(n>>8&255)/255,b=(n&255)/255,mx=Math.max(r,g,b),mn=Math.min(r,g,b),d=mx-mn;
+ let h=0;if(d){h=mx===r?((g-b)/d)%6:mx===g?(b-r)/d+2:(r-g)/d+4;h*=60;if(h<0)h+=360}
+ return{h:Math.round(h)%360,s:Math.round(mx?d/mx*100:0)}}
+const base=c=>hsv(c.h,c.s/100,1);
+const RAIN='conic-gradient(red,yellow,lime,cyan,blue,magenta,red)';
+const chip=c=>c.fx==='off'?'#3a3740':(c.fx==='wave'||c.fx==='cycle')?RAIN:rgb(base(c));
+
+const NS='http://www.w3.org/2000/svg';
+const el=(t,a,p)=>{const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);if(p)p.appendChild(e);return e};
+const leds=[],halos={},rings={};
+const g1=$('#zones'),g2=$('#zones2');
+const grp=(id,p)=>el('g',{'data-z':id,tabindex:0,role:'button','aria-label':ZONES.find(x=>x.id===id).name},p);
+const led=(id,e,x,y,k)=>leds.push({z:id,e,x:x/520,y:y/600,k});
+function fan(g,id,cx,cy,r){
+ el('circle',{cx,cy,r:r+6,fill:'#1a191e',stroke:'#2c2a32'},g);
+ (halos[id]=halos[id]||[]).push(el('circle',{cx,cy,r:r-3,fill:'none','stroke-width':14,opacity:.25},g));
+ for(let i=0;i<5;i++)el('path',{d:`M${cx} ${cy} q ${r*.55} ${-r*.15} ${r*.78} ${r*.35} q ${-r*.4} ${-r*.05} ${-r*.78} ${-r*.35}`,fill:'#2b2a31',transform:`rotate(${i*72} ${cx} ${cy})`},g);
+ el('circle',{cx,cy,r:r*.24,fill:'#1d1c22',stroke:'#3a3740'},g);
+ const n=16;for(let i=0;i<n;i++){const a=i/n*Math.PI*2,x=cx+Math.cos(a)*(r-3),y=cy+Math.sin(a)*(r-3);led(id,el('circle',{cx:x,cy:y,r:3.4},g),x,y,i/n)}
+ led(id,el('circle',{cx,cy,r:r*.12},g),cx,cy,0);
+ (rings[id]=rings[id]||[]).push([cx-r-9,cy-r-9,2*r+18,2*r+18]);
+}
+{const g=grp('front',g1);[120,250,380].forEach(y=>fan(g,'front',428,y,44))}
+{const g=grp('rear',g1);fan(g,'rear',112,150,36)}
+{const g=grp('cpu',g1),cx=215,cy=172;
+ el('path',{d:'M240 152 C 300 120, 350 90, 392 96',fill:'none',stroke:'#26252b','stroke-width':9,'stroke-linecap':'round'},g);
+ el('path',{d:'M244 188 C 310 176, 350 160, 392 214',fill:'none',stroke:'#26252b','stroke-width':9,'stroke-linecap':'round'},g);
+ el('circle',{cx,cy,r:40,fill:'#26242b',stroke:'#38353e'},g);
+ halos.cpu=[el('circle',{cx,cy,r:30,fill:'none','stroke-width':12,opacity:.3},g)];
+ el('circle',{cx,cy,r:22,fill:'#17161a'},g);
+ const n=20;for(let i=0;i<n;i++){const a=i/n*Math.PI*2-Math.PI/2,x=cx+Math.cos(a)*30,y=cy+Math.sin(a)*30;led('cpu',el('circle',{cx:x,cy:y,r:3},g),x,y,i/n)}
+ led('cpu',el('path',{d:`M${cx-9} ${cy+7} L${cx} ${cy-9} L${cx+9} ${cy+7} Z`},g),cx,cy,0);
+ rings.cpu=[[cx-47,cy-47,94,94]];}
+{const g=grp('ram',g1);halos.ram=[];
+ for(let i=0;i<4;i++){const x=280+i*16;
+  el('rect',{x,y:92,width:10,height:140,rx:2,fill:'#2e2c34'},g);
+  halos.ram.push(el('rect',{x:x-2,y:88,width:14,height:22,rx:4,opacity:.3},g));
+  for(let j=0;j<5;j++){const y=92+j*3.4;led('ram',el('rect',{x:x+1,y,width:8,height:2.6,rx:1},g),x+5,y,i/4+j/20)}}
+ rings.ram=[[270,80,72,160]];}
+{const g=grp('gpu',g1);
+ el('rect',{x:70,y:292,width:300,height:58,rx:6,fill:'url(#gpuG)',stroke:'#4f4b57'},g);
+ [130,230].forEach(cx=>{el('circle',{cx,cy:321,r:22,fill:'#1d1c22'},g);el('circle',{cx,cy:321,r:6,fill:'#2e2c34'},g)});
+ el('text',{x:292,y:326,fill:'#7a7682','font-family':'Chakra Petch,sans-serif','font-size':14,'font-weight':700},g).textContent='GPU';
+ halos.gpu=[el('rect',{x:74,y:342,width:292,height:12,rx:6,opacity:.3},g)];
+ const n=24;for(let i=0;i<n;i++){const x=78+i*11.8;led('gpu',el('rect',{x,y:344,width:9,height:4,rx:1.5},g),x,346,i/n)}
+ rings.gpu=[[62,284,316,74]];}
+{const g=grp('strip',g2);
+ halos.strip=[el('rect',{x:48,y:442,width:424,height:16,rx:8,opacity:.25},g)];
+ const n=34;for(let i=0;i<n;i++){const x=52+i*12.4;led('strip',el('rect',{x,y:448,width:9,height:4,rx:1.5},g),x,450,i/n)}
+ rings.strip=[[42,436,436,28]];}
+const selG=el('g',{'pointer-events':'none'},$('#pc'));
+
+const zl=$('#zlist'),fxl=$('#fx'),swl=$('#sw'),pl=$('#plist');
+zl.innerHTML=ZONES.map(x=>`<button type="button" id="z-${x.id}" data-id="${x.id}"><span class="dot"></span><span><b>${x.name}</b><small></small></span></button>`).join('');
+fxl.innerHTML=FX.map(([k,n])=>`<button type="button" id="fx-${k}" data-fx="${k}">${n}</button>`).join('');
+swl.innerHTML=SW.map(([h,s],i)=>`<button type="button" id="sw-${i}" data-i="${i}" aria-label="Renk ${hex(hsv(h,s/100,1))}" style="background:${rgb(hsv(h,s/100,1))}"></button>`).join('');
+const fxName=k=>FX.find(f=>f[0]===k)[1];
+const cur=()=>st.z[st.sel];
+const targets=()=>st.sync?ZONES.map(x=>x.id):[st.sel];
+const NOCOL=['off','wave','cycle'];
+
+function setZ(p,record=true){if(record)snap();for(const id of targets())Object.assign(st.z[id],p);save();ui()}
+function pick(id){st.sel=id;st.sync=false;save();ui()}
+
+function ui(){
+ const c=cur();
+ zl.querySelectorAll('button').forEach(b=>{const zc=st.z[b.dataset.id];
+  b.setAttribute('aria-pressed',st.sync||b.dataset.id===st.sel);
+  b.querySelector('.dot').style.background=chip(zc);
+  b.querySelector('small').textContent=zc.fx==='off'?'Kapalı':`${fxName(zc.fx)}, %${zc.br}`});
+ fxl.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.fx===c.fx));
+ swl.querySelectorAll('button').forEach(b=>{const[h,s]=SW[b.dataset.i];b.setAttribute('aria-pressed',!NOCOL.includes(c.fx)&&(s===0?c.s===0:(h===c.h&&s===c.s)))});
+ const nc=NOCOL.includes(c.fx);
+ $('#hue').value=c.h;$('#hueO').textContent=c.h+'°';
+ $('#sat').value=c.s;$('#satO').textContent='%'+c.s;
+ $('#br').value=c.br;$('#brO').textContent='%'+c.br;
+ $('#sp').value=c.sp;$('#spO').textContent=c.sp;
+ $('#hue').disabled=$('#sat').disabled=nc;
+ $('#br').disabled=c.fx==='off';
+ $('#sp').disabled=c.fx==='static'||c.fx==='off';
+ const hx=hex(base(c));
+ if(document.activeElement!==$('#hex'))$('#hex').value=hx;
+ $('#hexDot').style.background=hx;
+ document.documentElement.style.setProperty('--led',hx);
+ $('#sync').checked=st.sync;
+ selG.replaceChildren();
+ for(const id of targets())for(const r of rings[id])el('rect',{x:r[0],y:r[1],width:r[2],height:r[3],rx:10,class:'sel-ring'},selG);
+ renderProfiles();
+}
+
+zl.addEventListener('click',e=>{const b=e.target.closest('button');if(b)pick(b.dataset.id)});
+$('#pc').addEventListener('click',e=>{const g=e.target.closest('[data-z]');if(g)pick(g.dataset.z)});
+$('#pc').addEventListener('keydown',e=>{const g=e.target.closest&&e.target.closest('[data-z]');if(g&&(e.key==='Enter'||e.key===' ')){e.preventDefault();pick(g.dataset.z)}});
+fxl.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const p={fx:b.dataset.fx};if(p.fx!=='off'&&cur().br===0)p.br=80;setZ(p)});
+swl.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const[h,s]=SW[b.dataset.i];const p={h,s};if(NOCOL.includes(cur().fx))p.fx='static';if(cur().br===0)p.br=80;setZ(p)});
+let drag=false;
+for(const[id,key]of[['hue','h'],['sat','s'],['br','br'],['sp','sp']]){
+ const i=$('#'+id);
+ const start=()=>{if(!drag){snap();drag=true}};
+ i.addEventListener('pointerdown',start);i.addEventListener('keydown',start);
+ i.addEventListener('input',()=>{start();setZ({[key]:+i.value},false)});
+ i.addEventListener('change',()=>{drag=false});
+}
+$('#hex').addEventListener('change',e=>{const c=fromHex(e.target.value);if(!c){toast('Hex kodu #RRGGBB biçiminde olmalı');e.target.value=hex(base(cur()));return}
+ const p={...c};if(NOCOL.includes(cur().fx))p.fx='static';setZ(p)});
+$('#sync').addEventListener('change',e=>{st.sync=e.target.checked;if(st.sync){snap();const c={...cur()};for(const x of ZONES)st.z[x.id]={...c};toast('Tüm bölgeler aynı ayara geçti')}save();ui()});
+$('#undo').addEventListener('click',()=>{if(!hist.length)return;st.z=JSON.parse(hist.pop());$('#undo').disabled=!hist.length;save();ui();toast('Son değişiklik geri alındı')});
+
+function renderProfiles(){
+ const list=[...BUILTIN.map(p=>({...p,b:1})),...st.custom];
+ pl.innerHTML=list.map((p,i)=>`<div class="pcard"><button type="button" id="p-${i}" data-i="${i}"><b></b><span class="bar">${ZONES.map(x=>`<span style="background:${chip(p.z[x.id]).replace('conic','linear').replace('red,yellow','90deg,red,yellow')}"></span>`).join('')}</span></button>${p.b?'':`<button type="button" class="del" id="pd-${i}" aria-label="Profili sil" data-del="${i-BUILTIN.length}">×</button>`}</div>`).join('');
+ pl.querySelectorAll('b').forEach((b,i)=>b.textContent=list[i].name);
+}
+pl.addEventListener('click',e=>{
+ const d=e.target.closest('[data-del]');
+ if(d){const p=st.custom.splice(+d.dataset.del,1)[0];save();ui();toast(`“${p.name}” silindi`);return}
+ const b=e.target.closest('[data-i]');if(!b)return;
+ const p=[...BUILTIN,...st.custom][b.dataset.i];
+ snap();st.z=clone(p.z);st.sync=false;save();ui();toast(`“${p.name}” uygulandı`)});
+$('#saveF').addEventListener('submit',e=>{e.preventDefault();const n=$('#pname').value.trim();
+ if(!n){toast('Profil için bir ad yazın');$('#pname').focus();return}
+ st.custom.push({name:n,z:clone(st.z)});$('#pname').value='';save();ui();toast(`“${n}” kaydedildi`)});
+
+let tt;
+function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),1800)}
+
+const rm=matchMedia('(prefers-reduced-motion: reduce)');
+function color(L,c,t){
+ const b=c.br/100,sp=c.sp/5;
+ switch(c.fx){
+  case'off':return[0,0,0];
+  case'breathe':return hsv(c.h,c.s/100,b*(.12+.88*(.5-.5*Math.cos(t*sp*1.6))));
+  case'wave':return hsv(L.x*260+L.y*120-t*sp*90,1,b);
+  case'cycle':return hsv(t*sp*40,1,b);
+  case'comet':{const p=((L.k-t*sp*.35)%1+1)%1,v=p<.35?(1-p/.35)**2:0;return hsv(c.h,c.s/100,b*(.06+.94*v))}
+  default:return hsv(c.h,c.s/100,b);
+ }}
+const OFF=[26,25,30];
+const amb=$('#ambStop'),ambIn=$('#ambInStop');
+let raf=0;
+function frame(now){
+ raf=0;
+ const t=rm.matches?1.3:now/1000,sum={};
+ for(const L of leds){let a=color(L,st.z[L.z],t);
+  if(Math.max(...a)<30)a=a.map((v,i)=>Math.max(v,OFF[i]));
+  L.e.setAttribute('fill',rgb(a));
+  const s=sum[L.z]||(sum[L.z]=[0,0,0,0]);s[0]+=a[0];s[1]+=a[1];s[2]+=a[2];s[3]++}
+ const tot=[0,0,0];let n=0;
+ for(const id in halos){const s=sum[id],a=[0,1,2].map(i=>Math.round(s[i]/s[3]));a.forEach((v,i)=>tot[i]+=v);n++;
+  for(const h of halos[id])h.setAttribute(h.tagName==='rect'?'fill':'stroke',rgb(a))}
+ const avg=tot.map(v=>Math.round(v/n)),lum=Math.max(...avg)/255;
+ amb.setAttribute('stop-color',rgb(avg));amb.setAttribute('stop-opacity',(.7*lum).toFixed(2));
+ ambIn.setAttribute('stop-color',rgb(avg));ambIn.setAttribute('stop-opacity',(.3*lum).toFixed(2));
+ if(!rm.matches)raf=requestAnimationFrame(frame);
+}
+const kick=()=>{if(!raf)raf=requestAnimationFrame(frame)};
+$('#rmNote').hidden=!rm.matches;
+rm.addEventListener('change',()=>{$('#rmNote').hidden=!rm.matches;kick()});
+document.addEventListener('input',kick);document.addEventListener('click',kick);
+ui();kick();
+
+/* OpenRGB köprüsü: yalnızca sayfa bridge.py tarafından sunulduğunda çalışır */
+const ZN=Object.fromEntries(ZONES.map(x=>[x.id,x.name]));
+let hwSig='';
+function renderHw(s){
+ $('#hw').hidden=false;
+ const devs=s.devices||[];
+ const sig=JSON.stringify([devs,s.map]);
+ if(sig===hwSig)return;hwSig=sig;
+ $('#hwMsg').textContent=devs.length?"ARGB çıkışlarına bağlı LED sayısını girin (fan veya şerit kutusunda yazar), hangisinin nereye bağlı olduğunu görmek için Yak'a basın, sonra kasadaki yerini seçin. Bir cihazın eşlenmemiş bölgeleri kapanır.":'OpenRGB henüz hiçbir cihaz bulmadı. OpenRGB açıkken cihazları yeniden tarayın.';
+ const list=$('#hwlist');list.replaceChildren();
+ devs.forEach(d=>{
+  const box=document.createElement('div');box.className='hwdev';
+  const b=document.createElement('b');b.textContent=d.name;box.appendChild(b);
+  d.zones.forEach(zn=>{
+   const key=d.name+'|'+zn.name,id=`map-${d.id}-${zn.id}`;
+   const row=document.createElement('div');row.className='hwrow';
+   const lab=document.createElement('label');lab.htmlFor=id;lab.textContent=zn.name;
+   const sm=document.createElement('small');sm.textContent=zn.leds+' LED';lab.appendChild(sm);
+   const sel=document.createElement('select');sel.id=id;sel.dataset.key=key;
+   sel.add(new Option('Kullanılmıyor',''));
+   ZONES.forEach(x=>sel.add(new Option(x.name,x.id)));
+   sel.value=(s.map||{})[key]||'';
+   row.append(lab);
+   if(zn.min!==zn.max){
+    sm.textContent='';
+    const n=document.createElement('input');n.type='number';n.className='hwn';n.id=`size-${d.id}-${zn.id}`;
+    n.min=zn.min;n.max=zn.max;n.value=zn.leds;n.dataset.key=key;n.inputMode='numeric';
+    n.setAttribute('aria-label',zn.name+' LED sayısı');n.title='LED sayısı';
+    row.append(n);
+   }
+   const y=document.createElement('button');y.type='button';y.className='hwid';y.id=`ident-${d.id}-${zn.id}`;
+   y.textContent='Yak';y.dataset.ident=key;y.disabled=!zn.leds;y.setAttribute('aria-label',zn.name+' çıkışını birkaç saniye yak');
+   row.append(y,sel);box.appendChild(row)});
+  list.appendChild(box)});
+}
+$('#hwlist').addEventListener('click',async e=>{
+ const y=e.target.closest('[data-ident]');if(!y)return;
+ try{const r=await post('api/identify',{key:y.dataset.ident});toast(r.error||'Bu çıkış birkaç saniye beyaz yanıp sönecek')}catch(err){toast('Köprü yanıt vermiyor')}});
+$('#hwlist').addEventListener('change',async e=>{
+ if(e.target.classList.contains('hwn')){
+  const n=+e.target.value;
+  try{const r=await post('api/resize',{key:e.target.dataset.key,leds:n});
+   if(r.error){toast(r.error);hwSig=''}else toast(n+' LED olarak kaydedildi');poll()}
+  catch(err){toast('Köprü yanıt vermiyor')}
+  return}
+ if(e.target.tagName!=='SELECT')return;
+ const map={};$('#hwlist').querySelectorAll('select').forEach(x=>{if(x.value)map[x.dataset.key]=x.value});
+ try{await post('api/map',{map});hwSig='';toast('Eşleme kaydedildi');poll()}catch(err){toast('Eşleme kaydedilemedi: köprü yanıt vermiyor')}});
+$('#reconn').addEventListener('click',async()=>{
+ $('#reconn').disabled=true;
+ try{const s=await post('api/reconnect',{});show(s);toast(s.connected?'Cihazlar tarandı':'OpenRGB bulunamadı')}catch(err){toast('Köprü yanıt vermiyor')}
+ $('#reconn').disabled=false});
+function show(s){
+ const i=$('#devI'),t=$('#devT');
+ if(s.backend==='mock'){i.className='ok';t.textContent='Deneme modu, sahte cihazlar'}
+ else if(s.connected){const n=s.devices.length;i.className=n?'ok':'';t.textContent=n?`OpenRGB'ye bağlı, ${n} cihaz`:'OpenRGB açık, cihaz bulunamadı'}
+ else{i.className='bad';t.textContent="OpenRGB'ye bağlanılamadı"}
+ $('#hw').title=s.error||'';
+ renderHw(s);
+ if(!s.hasState)push();
+}
+async function poll(){
+ try{const r=await fetch('api/status',{cache:'no-store'});if(!r.ok)throw 0;const s=await r.json();
+  if(!bridge){bridge=true;push()}show(s)}
+ catch(e){if(bridge){$('#devI').className='bad';$('#devT').textContent='Köprü kapandı'}}
+}
+if(/^https?:$/.test(location.protocol)&&/^(127\.0\.0\.1|localhost|\[::1\])$/.test(location.hostname)){poll();setInterval(poll,5000)}
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,7 @@
+# Kişiye özel donanım eşlemesi
+rgb-map.json
+rgb-map.json.tmp
+
+__pycache__/
+*.pyc
+.venv/
