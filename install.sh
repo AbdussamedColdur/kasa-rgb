@@ -6,6 +6,8 @@ set -euo pipefail
 SRC="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 APP="$HOME/.local/share/kasa-rgb"
 UNITS="$HOME/.config/systemd/user"
+APPS="$HOME/.local/share/applications"
+ICONS="$HOME/.local/share/icons/hicolor/scalable/apps"
 PORT=8765
 
 say()  { printf '%s\n' "$*"; }
@@ -31,6 +33,13 @@ mkdir -p "$APP" "$UNITS"
 install -m 644 "$SRC/bridge.py" "$SRC/index.html" "$APP/"
 install -m 644 "$SRC/systemd/openrgb-server.service" "$SRC/systemd/kasa-rgb.service" "$UNITS/"
 say "Uygulama kopyalandı: $APP"
+
+# Uygulamalar menüsü kısayolu
+mkdir -p "$APPS" "$ICONS"
+install -m 644 "$SRC/icon.svg" "$ICONS/kasa-rgb.svg"
+install -m 644 "$SRC/kasa-rgb.desktop" "$APPS/kasa-rgb.desktop"
+command -v update-desktop-database >/dev/null && update-desktop-database "$APPS" 2>/dev/null || true
+say "Uygulamalar menüsüne \"Kasa RGB\" kısayolu eklendi."
 
 # 4. Servisleri etkinleştir ve (yeniden) başlat
 systemctl --user daemon-reload

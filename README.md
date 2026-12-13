@@ -93,12 +93,17 @@ Betik şunları yapar:
 - `bridge.py` ve `index.html` dosyalarını `~/.local/share/kasa-rgb/` klasörüne kopyalar.
 - İki kullanıcı servisi kurar ve başlatır: `openrgb-server` (OpenRGB'yi yalnızca bu bilgisayardan erişilecek şekilde sunucu olarak açar) ve `kasa-rgb` (köprü).
 - Servisleri oturum açtığınızda kendiliğinden başlayacak şekilde etkinleştirir.
+- Uygulamalar menüsüne simgesiyle birlikte **Kasa RGB** kısayolunu ekler.
 
 OpenRGB'yi elle açtıysanız betik sizi uyarır; önce onu kapatın, çünkü servis aynı portu kullanır.
 
 ### 8. Arayüzü açın
 
-Tarayıcıda: **http://127.0.0.1:8765/**
+Uygulamalar menüsünde **Kasa RGB**'yi arayıp açın. Kısayol, servisler kapalıysa önce onları başlatır, sonra arayüzü varsayılan tarayıcınızda açar.
+
+Ya da tarayıcıda doğrudan: **http://127.0.0.1:8765/**
+
+Kısayol menüde hemen görünmezse oturumu kapatıp yeniden açın.
 
 Sayfanın üstündeki etiket bağlantıyı gösterir: "OpenRGB'ye bağlı, N cihaz".
 
@@ -122,7 +127,7 @@ Donanım eşlemeniz korunur.
 
 ## Kaldırma
 
-Servisleri ve uygulamayı kaldırır, donanım eşlemenizi saklar:
+Servisleri, uygulamayı ve Uygulamalar menüsündeki kısayolu kaldırır, donanım eşlemenizi saklar:
 
 ```bash
 ./uninstall.sh
@@ -225,6 +230,7 @@ sudo modprobe -r spd5118 && systemctl --user restart openrgb-server
 | `bridge.py` | Arayüzü sunan ve OpenRGB'ye bağlanan köprü |
 | `install.sh` / `uninstall.sh` | Kullanıcı servisi olarak kurma ve kaldırma |
 | `systemd/` | `openrgb-server` ve `kasa-rgb` kullanıcı servisleri |
+| `kasa-rgb.desktop` / `icon.svg` | Uygulamalar menüsü kısayolu ve simgesi |
 | `LICENSE` | MIT lisansı |
 | `rgb-map.json` | Donanım eşlemeniz; kurulumda oluşur, depoya eklenmez |
 

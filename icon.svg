@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128">
+  <defs>
+    <linearGradient id="body" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#3a3740"/>
+      <stop offset="1" stop-color="#17161a"/>
+    </linearGradient>
+    <radialGradient id="glow" cx=".5" cy=".5" r=".5">
+      <stop offset=".55" stop-color="#ff2d6f" stop-opacity=".45"/>
+      <stop offset="1" stop-color="#ff2d6f" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect x="8" y="8" width="112" height="112" rx="26" fill="url(#body)"/>
+  <rect x="8.5" y="8.5" width="111" height="111" rx="25.5" fill="none" stroke="#5a5662"/>
+  <circle cx="64" cy="64" r="48" fill="url(#glow)"/>
+  <circle cx="64" cy="64" r="36" fill="#1a191e" stroke="#2c2a32" stroke-width="2"/>
+  <g fill="#2e2c35">
+    <path d="M64 64 q 20 -6 28 12 q -14 -2 -28 -12"/>
+    <path d="M64 64 q 20 -6 28 12 q -14 -2 -28 -12" transform="rotate(72 64 64)"/>
+    <path d="M64 64 q 20 -6 28 12 q -14 -2 -28 -12" transform="rotate(144 64 64)"/>
+    <path d="M64 64 q 20 -6 28 12 q -14 -2 -28 -12" transform="rotate(216 64 64)"/>
+    <path d="M64 64 q 20 -6 28 12 q -14 -2 -28 -12" transform="rotate(288 64 64)"/>
+  </g>
+  <circle cx="64" cy="64" r="8" fill="#1d1c22" stroke="#3a3740" stroke-width="2"/>
+  <g>
+    <circle cx="96" cy="64" r="4.5" fill="#ff2d4f"/>
+    <circle cx="93.6" cy="76.2" r="4.5" fill="#ff6a2d"/>
+    <circle cx="86.6" cy="86.6" r="4.5" fill="#ffb02d"/>
+    <circle cx="76.2" cy="93.6" r="4.5" fill="#e6f02d"/>
+    <circle cx="64" cy="96" r="4.5" fill="#7cf02d"/>
+    <circle cx="51.8" cy="93.6" r="4.5" fill="#2df07a"/>
+    <circle cx="41.4" cy="86.6" r="4.5" fill="#2df0d2"/>
+    <circle cx="34.4" cy="76.2" r="4.5" fill="#2db8ff"/>
+    <circle cx="32" cy="64" r="4.5" fill="#2d6aff"/>
+    <circle cx="34.4" cy="51.8" r="4.5" fill="#4a2dff"/>
+    <circle cx="41.4" cy="41.4" r="4.5" fill="#8f2dff"/>
+    <circle cx="51.8" cy="34.4" r="4.5" fill="#d42dff"/>
+    <circle cx="64" cy="32" r="4.5" fill="#ff2dd8"/>
+    <circle cx="76.2" cy="34.4" r="4.5" fill="#ff2da0"/>
+    <circle cx="86.6" cy="41.4" r="4.5" fill="#ff2d78"/>
+    <circle cx="93.6" cy="51.8" r="4.5" fill="#ff2d5f"/>
+  </g>
+</svg>

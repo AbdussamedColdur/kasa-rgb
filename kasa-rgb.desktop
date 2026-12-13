@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Kasa RGB
+GenericName=RGB aydınlatma kontrolü
+Comment=Kasadaki fanların ve LED şeritlerin ışıklarını ayarlayın
+Exec=sh -c "systemctl --user start openrgb-server.service kasa-rgb.service; sleep 1; xdg-open http://127.0.0.1:8765/"
+Icon=kasa-rgb
+Terminal=false
+Categories=Settings;HardwareSettings;
+Keywords=RGB;OpenRGB;LED;fan;ışık;aydınlatma;
+StartupNotify=false

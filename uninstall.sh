@@ -10,6 +10,10 @@ systemctl --user disable --now kasa-rgb.service openrgb-server.service 2>/dev/nu
 rm -f "$UNITS/kasa-rgb.service" "$UNITS/openrgb-server.service"
 systemctl --user daemon-reload
 
+rm -f "$HOME/.local/share/applications/kasa-rgb.desktop" \
+      "$HOME/.local/share/icons/hicolor/scalable/apps/kasa-rgb.svg"
+command -v update-desktop-database >/dev/null && update-desktop-database "$HOME/.local/share/applications" 2>/dev/null || true
+
 rm -f "$APP/bridge.py" "$APP/index.html"
 if [ "${1:-}" = "--purge" ]; then
   rm -f "$APP/rgb-map.json" "$APP/rgb-map.json.tmp"
